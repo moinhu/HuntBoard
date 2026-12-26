@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Huntboard | Job tracker</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header><nav id="nav"></nav></header>
+    <main>
+      <div id="login" class="login-panel" hidden>
+        <h1>Welcome to HuntBoard</h1>
+        <p>Sign in to manage your job search.</p>
+        <form id="loginForm">
+          <label for="password">Owner password</label
+          ><input
+            id="password"
+            type="password"
+            required
+            autocomplete="current-password"
+          /><button class="primary" type="submit">Sign in</button>
+          <p id="loginError" role="alert"></p>
+        </form>
+      </div>
+      <div id="sync" role="status">Loading Huntboard…</div>
+      <div id="transfer" hidden class="warn">
+        Earlier entries are available on this browser.
+        <button onclick="migrate()">Import browser data</button>
+      </div>
+      <div id="board" hidden>
+        <div class="line heading">
+          <div>
+            <h1 id="title"></h1>
+            <p id="today"></p>
+          </div>
+          <button class="primary push" onclick="edit()" id="add">
+            ＋ Add job
+          </button>
+        </div>
+        <div class="hero" id="hero">
+          <svg
+            class="art"
+            viewBox="0 0 760 220"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="f">
+                <stop stop-color="#fff1e4" />
+                <stop offset=".46" stop-color="#fff1e4" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="g" x2="0" y2="1">
+                <stop stop-color="#df5426" />
+                <stop offset="1" stop-color="#983526" />
+              </linearGradient>
+            </defs>
+            <circle cx="476" cy="104" r="73" fill="#fff7d7" />
+            <path
+              fill="#ffcb9d"
+              d="M0 144L121 116 175 134 265 83 316 112 381 79 410 97 431 90 530 144 682 70 760 114V220H0Z"
+            />
+            <path
+              fill="#fda575"
+              d="M0 143L171 152 274 118 333 147 390 129 431 142 488 106 546 129 626 96 760 138V220H0"
+            />
+            <path fill="#ed7948" d="M0 209Q158 88 351 160T760 95V220H0" />
+            <path
+              fill="url(#g)"
+              d="M200 220Q337 181 408 174C525 161 561 62 651 78Q723 93 760 131V220Z"
+            />
+            <path
+              fill="#ffcb8e"
+              d="M634 77C535 102 665 98 561 128S628 161 510 182Q433 197 443 220H354Q372 195 494 174C604 156 466 153 553 125S531 101 634 77"
+            />
+            <path d="M634 77V20" stroke="#572b25" stroke-width="3" />
+            <path
+              fill="#ec421b"
+              d="M635 21C657 11 667 37 695 23Q682 44 668 43L683 48C660 54 650 35 635 43Z"
+            />
+            <path
+              stroke="#713a29"
+              stroke-width="2.5"
+              fill="none"
+              d="M336 53q10 -2 15 6q4 -10 15 -11M382 34q6 -1 10 4q4 -7 11 -7M400 64q6 -2 10 3q3 -6 9 -7"
+            />
+            <path fill="#782c24" d="M516 220Q661 186 760 141V220" />
+            <path
+              fill="#94321d"
+              d="M703 180l17 -36h-9l16 -35 15 35h-8l19 36M670 192l15 -31h-7l12 -23 11 23h-6l16 31"
+            />
+            <path fill="url(#f)" d="M0 0H760V220H0Z" />
+          </svg>
+          <div class="progress" id="progress"></div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <section>
+          <div hidden class="reportSummary" id="summary"></div>
+          <div class="tabs" id="tabs"></div>
+          <div class="tools" id="toolsbar"></div>
+          <div class="filters" hidden id="filters"></div>
+          <div style="overflow: auto" id="rows"></div>
+        </section>
+      </div>
+    </main>
+    <dialog id="modal"><form id="form"></form></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

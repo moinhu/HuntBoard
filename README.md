@@ -1,44 +1,138 @@
-# HuntBoard — SDE Job Application Tracker
+# HuntBoard
 
-A full-stack job-hunt dashboard for organizing software engineering applications. Built with vanilla JavaScript, HTML/CSS, Cloudflare Worker ES modules, D1 (SQLite), and Model Context Protocol (MCP).
+A job application tracker for managing the entire job-search pipeline, from shortlisting a company to interviews and offers. HuntBoard separates the web dashboard from the API so both can be deployed independently.
 
 ## Features
 
-- Manage target roles, preferred locations, compensation and daily application goals.
-- Track shortlisted, pending, confirmed, blocked and failed submissions separately from interview stages.
-- Search and filter jobs; detect potential duplicates by normalized company/role and canonical URL.
-- Daily progress reports and CSV export.
-- Owner-only authentication and persistent storage; revision checks protect against stale updates.
-- MCP tools for reading application status and logging verified outcomes in batches of up to 20. HuntBoard does **not** submit job applications.
+- Daily application goal, submission counts, and date-based reports.
+- Add, edit, delete, filter, and search job records by company, role, location, CTC, stage, and submission status.
+- Duplicate detection using normalized company/role and canonical application URLs.
+- Profile preferences, CSV export, and revision checks to avoid overwriting concurrent changes.
+- Password-protected single-owner workspace, PostgreSQL persistence, and an optional MCP interface for programmatic reporting and logging.
 
-## Project structure
+HuntBoard tracks application outcomes; it does not submit job applications.
 
+## Stack
+
+| Layer    | Technology                              |
+| -------- | --------------------------------------- |
+| Frontend | Vite, JavaScript, HTML, CSS             |
+| Backend  | Node.js, Express, REST API              |
+| Database | PostgreSQL (production), SQLite (local) |
+| Hosting  | Vercel (frontend), Render (backend)     |
+
+## Project layout
+
+```text
+HuntBoard/
+├── frontend/
+│   ├── public/app.js
+│   ├── src/
+│   │   ├── main.js
+│   │   └── style.css
+│   ├── index.html
+│   ├── .env.example
+│   ├── package.json
+│   └── vercel.json
+├── backend/
+│   ├── src/
+│   │   ├── app.js
+│   │   ├── auth.js
+│   │   ├── board.js
+│   │   ├── database.js
+│   │   └── server.js
+│   ├── tests/
+│   ├── .env.example
+│   └── package.json
+├── render.yaml
+└── README.md
 ```
-ui/           Browser dashboard (HTML, CSS and JavaScript)
-worker/       Worker API, input validation, access checks, and MCP tools
-drizzle/      D1 SQL database migration
-scripts/      Build, artifact validation and integration tests
-.openai/      Example ChatGPT Sites hosting manifest
+
+## Run locally
+
+Install Node.js 24 (minimum 22.13), then start the API:
+
+```bash
+cd backend
+npm ci
+cp .env.example .env
 ```
 
-## Run checks locally
+Set `OWNER_PASSWORD` to a strong password of at least 12 characters. Generate `SESSION_SECRET` using `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and copy the result into your local `.env`. Do not commit `.env`.
 
-Requirements: Node.js 22.13+ (Node 24 recommended) and Bash.
-
-```sh
-npm run build
-npm run validate
-npm test
+```bash
+npm run dev
 ```
 
-The tests use an in-memory SQLite database and synthetic records; no external service or personal data is needed.
+In a second terminal, start the frontend:
 
-## Deployment
+```bash
+cd frontend
+npm ci
+cp .env.example .env
+npm run dev
+```
 
-The original application is hosted with ChatGPT Sites. The exported source requires a new Sites project ID (replace the placeholder in `.openai/hosting.json`), a D1 binding named `DB`, the SQL migration in `drizzle/`, and the platform's trusted sign-in integration. Configure `HUNTBOARD_DEFAULTS` in the hosting environment, not in source control; include owner email, name, role, salary, target, notice, locations and other profile fields. Only a trusted platform authentication layer should set the authenticated-user headers. Do not expose the worker directly to untrusted clients without authenticating those headers.
+Open http://localhost:5173 and sign in with the owner password. The backend starts at http://localhost:8080 and creates a local SQLite database unless `DATABASE_URL` is configured.
 
-No real profile, job applications, credentials, database export or private deployment identifier is included.
+### Production deployment
 
-## Notes
+#### Render (backend)
 
-This repository is a sanitized portfolio export of the working personal tracker, made with AI-assisted development. The live personal tracker is owner-only.
+Create a Web Service from this repository, or import the supplied `render.yaml` blueprint. Use these settings:
+
+| Setting        | Value         |
+| -------------- | ------------- |
+| Root directory | `backend`     |
+| Runtime        | Node          |
+| Build command  | `npm ci`      |
+| Start command  | `npm start`   |
+| Health check   | `/api/health` |
+
+Add these environment variables in Render's dashboard:
+
+- `OWNER_PASSWORD`: a private password of at least 12 characters
+- `SESSION_SECRET`: a random secret of at least 32 characters (the Blueprint can generate it)
+- `DATABASE_URL`: PostgreSQL connection string from your database provider; use SSL if your provider requires it
+- `FRONTEND_ORIGIN`: exact Vercel frontend origin, e.g. `https://your-huntboard.vercel.app` (no trailing slash). Update it after the frontend URL is known.
+- `NODE_ENV`: `production`
+- Optional `MCP_API_KEY`: private server-to-server key of at least 32 characters
+
+The server listens on Render's injected `PORT` and initializes tables on startup. In production, supply PostgreSQL for durable storage, or explicitly configure `DB_PATH` on a mounted persistent disk. Render's default filesystem is ephemeral; do not keep important application history on a free service's local SQLite filesystem. Database plan and retention limits depend on the provider.
+
+#### Vercel (frontend)
+
+Import the same repository as a separate Vercel project:
+
+| Setting              | Value                                        |
+| -------------------- | -------------------------------------------- |
+| Root directory       | `frontend`                                   |
+| Framework            | Vite                                         |
+| Build command        | `npm run build`                              |
+| Output directory     | `dist`                                       |
+| Environment variable | `VITE_API_URL=https://your-api.onrender.com` |
+
+Deploy, copy the Vercel URL into Render's `FRONTEND_ORIGIN`, and restart/redeploy the API. Only the public API URL belongs in frontend environment variables.
+
+## API
+
+| Method | Route         | Purpose                                              |
+| ------ | ------------- | ---------------------------------------------------- |
+| GET    | `/api/health` | Health check                                         |
+| POST   | `/api/login`  | Exchange owner password for an expiring bearer token |
+| GET    | `/api/board`  | Retrieve profile and job records                     |
+| POST   | `/api/board`  | Save a job, edit profile, or delete a job            |
+| POST   | `/mcp`        | Authenticated JSON-RPC tool calls                    |
+
+All board and MCP operations require authentication. Existing records carry revision numbers; stale edits are rejected. The API allows browser requests only from configured frontend origins.
+
+## Tests
+
+```bash
+cd backend && npm ci && npm test
+cd ../frontend && npm ci && npm run build
+```
+
+The API integration suite covers authentication, CORS, CRUD, profile editing, revision conflicts, duplicate detection and confirmed-submission counting with an in-memory SQLite database.
+
+Production starts with an empty database. Do not put real job records, passwords or other personal data in the repository. No production deployment or data migration is performed by the test suite.

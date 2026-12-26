@@ -1,8 +1,10 @@
+node_modules/
 dist/
-site.tar.gz
-
 .env
 .env.*
-.dev.vars
-node_modules/
-*.sqlite*
+!.env.example
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.vercel/
